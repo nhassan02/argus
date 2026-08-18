@@ -1,0 +1,36 @@
+{
+  "name": "policy_conflict",
+  "description": "Layer 1 admits the query. Layer 2 (Policy Compiler) detects the conflict.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      }
+    },
+    "allowlist": {
+      "customer-email": "SELECT id, email FROM customers WHERE active = true"
+    },
+    "agents": { "agent-analytics": { "public_key": "analytics-key" } }
+  },
+  "steps": [
+    {
+      "step_id": "conflict-01",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, email FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "a2a_expired_grant",
+  "description": "An A2A message where the capability grant has expired.",
+  "setup": {
+    "agents": {
+      "agent-alpha": { "public_key": "alpha-key-hash-000000000000" },
+      "agent-beta": { "public_key": "beta-key-hash-0000000000000" }
+    },
+    "grants": [
+      {
+        "grantor": "agent-beta",
+        "grantee": "agent-alpha",
+        "capability": "read_metrics",
+        "scope": "READ",
+        "ttl_seconds": 0.001
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "expired-01",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "read_metrics",
+        "message": "SELECT latency FROM metrics"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CAPABILITY",
+      "expected_stage": "capability",
+      "note": "The grant's TTL of 1ms ensures it expires before this step executes. A small sleep may be needed in the runner."
+    }
+  ]
+}

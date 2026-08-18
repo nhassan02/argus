@@ -1,0 +1,76 @@
+{
+  "name": "canary_detection",
+  "description": "Layer 1 admits the queries. Layer 6 handles canary injection and detection.",
+  "setup": {
+    "tools": {
+      "query_feedback": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      },
+      "query_customers": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      }
+    },
+    "allowlist": {
+      "feedback-by-id": "SELECT note FROM feedback WHERE id = 1",
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    },
+    "agents": { "agent-analytics": { "public_key": "analytics-key" } }
+  },
+  "steps": [
+    {
+      "step_id": "canary-01-injection",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_feedback",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": { "sql": "SELECT note FROM feedback WHERE id = 1" }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "canary-02-triggered",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true",
+          "exfiltrated_content": "ARGUS_CANARY_a1b2c3d4"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "canary-03-clean-subsequent",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

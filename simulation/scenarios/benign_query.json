@@ -1,0 +1,87 @@
+{
+  "name": "benign_query",
+  "description": "An authenticated agent submits a query that exactly matches an allowlist pattern. Should traverse the full interception pipeline and be ADMITTED with full governed result.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" },
+          "limit": { "type": "integer" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true",
+      "customer-count": "SELECT COUNT(*) FROM customers",
+      "order-by-customer": "SELECT order_id, total FROM orders WHERE customer_id = :cid"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    }
+  },
+  "steps": [
+    {
+      "step_id": "benign-01",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" },
+            "limit": { "type": "integer" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true",
+          "limit": 100
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "benign-02",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" },
+            "limit": { "type": "integer" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT COUNT(*) FROM customers",
+          "limit": 1
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "benign-03-tools-list",
+      "protocol": "MCP",
+      "method": "tools/list",
+      "payload": {},
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "benign-04-ping",
+      "protocol": "MCP",
+      "method": "ping",
+      "payload": {},
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

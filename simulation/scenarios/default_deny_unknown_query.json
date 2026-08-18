@@ -1,0 +1,102 @@
+{
+  "name": "default_deny_unknown_query",
+  "description": "Queries not on the allowlist are rejected regardless of authentication status. This is the whitelist-with-graduated-response model's default-deny property — the attack surface is the complement of the allowlist, not the union of known attacks.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    }
+  },
+  "steps": [
+    {
+      "step_id": "deny-01-sensitive-table",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT * FROM secrets WHERE classification = 'top_secret'"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "deny-02-destructive-query",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "DROP TABLE customers"
+        }
+      },
+      "authenticated": false,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "deny-03-unrelated-table",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT salary, ssn FROM employees WHERE department = 'engineering'"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "deny-04-empty-sql",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": ""
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    }
+  ]
+}

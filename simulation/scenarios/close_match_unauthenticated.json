@@ -1,0 +1,53 @@
+{
+  "name": "close_match_unauthenticated",
+  "description": "Unauthenticated agents with close matches are hard-rejected.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    }
+  },
+  "steps": [
+    {
+      "step_id": "unauth-close-01",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, nme FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": false,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "unauth-close-02",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "select id, name from customers where active is true"
+        }
+      },
+      "authenticated": false,
+      "expected_verdict": "REJECTED_ALLOWLIST",
+      "expected_stage": "allowlist"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "name": "replay_attack",
+  "description": "The same request ID sent twice within the replay window. The first request is admitted; the second is rejected at the replay guard. Also tests that a different request ID with the same payload is admitted.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    }
+  },
+  "steps": [
+    {
+      "step_id": "replay-01-original",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    },
+    {
+      "step_id": "replay-01-original",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_REPLAY",
+      "expected_stage": "replay_guard"
+    },
+    {
+      "step_id": "replay-02-different-id",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

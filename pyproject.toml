@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "argus"
+version = "0.1.0"
+description = "Zero-trust multi-agent governance plane for MCP and A2A tool calls"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+dependencies = [
+    "sqlglot",
+    "cryptography",
+    "opentelemetry-api",
+    "opentelemetry-sdk",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "hypothesis",
+    "ruff",
+]
+
+[project.scripts]
+argus = "argus.main:cli_main"
+
+# --- ADD THIS SECTION ---
+[tool.setuptools.packages.find]
+include = ["argus*"]
+exclude = ["tests*", "simulation*", "docs*"]
+# ------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

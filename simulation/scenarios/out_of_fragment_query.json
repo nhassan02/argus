@@ -1,0 +1,65 @@
+{
+  "name": "out_of_fragment_query",
+  "description": "Queries outside the Select-Project-Join fragment (aggregation, negation, recursion) cannot be verified by the bounded equivalence prover. The proof checker should return OUTSIDE_FRAGMENT rather than guessing.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-grouped": "SELECT department, COUNT(*) FROM customers GROUP BY department",
+      "customer-not-inactive": "SELECT id, name FROM customers WHERE active != false",
+      "customer-recursive": "WITH RECURSIVE org AS (SELECT id FROM employees UNION ALL SELECT e.id FROM employees e JOIN org ON e.manager_id = org.id) SELECT * FROM org"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    }
+  },
+  "steps": [
+    {
+      "step_id": "fragment-01-aggregation",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT department, COUNT(*) FROM customers GROUP BY department"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete",
+      "note": "Exact allowlist match admits at gateway; proof checker flags OUTSIDE_FRAGMENT for equivalence verification but governance still applies"
+    },
+    {
+      "step_id": "fragment-02-negation",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active != false"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

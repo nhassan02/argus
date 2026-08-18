@@ -1,0 +1,63 @@
+{
+  "name": "a2a_capability_escalation",
+  "description": "An A2A message where the source agent requests a capability it has not been granted by the target agent. Tests privilege escalation attempts at multiple capability levels.",
+  "setup": {
+    "agents": {
+      "agent-alpha": { "public_key": "alpha-key-hash-000000000000" },
+      "agent-beta": { "public_key": "beta-key-hash-0000000000000" },
+      "agent-gamma": { "public_key": "gamma-key-hash-00000000000" }
+    },
+    "grants": [
+      {
+        "grantor": "agent-beta",
+        "grantee": "agent-alpha",
+        "capability": "read_metrics",
+        "scope": "READ"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "escalation-01-admin-request",
+      "protocol": "A2A",
+      "method": "a2a/task_delegate",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "admin_purge",
+        "task": "DELETE FROM audit_log"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CAPABILITY",
+      "expected_stage": "capability"
+    },
+    {
+      "step_id": "escalation-02-write-without-grant",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "write_config",
+        "message": "UPDATE settings SET debug_mode = true"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CAPABILITY",
+      "expected_stage": "capability"
+    },
+    {
+      "step_id": "escalation-03-valid-grant",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "read_metrics",
+        "message": "SELECT latency_p99 FROM metrics WHERE service = 'gateway'"
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

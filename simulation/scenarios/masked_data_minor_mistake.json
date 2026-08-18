@@ -1,0 +1,72 @@
+{
+  "name": "masked_data_minor_mistake",
+  "description": "Authenticated agents with minor structural mistakes get masked data.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    },
+    "agents": { "agent-analytics": { "public_key": "analytics-key" } }
+  },
+  "steps": [
+    {
+      "step_id": "masked-01-typo-column",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, nme FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED_MASKED",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "masked-02-typo-value",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = tru"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED_MASKED",
+      "expected_stage": "allowlist"
+    },
+    {
+      "step_id": "masked-03-extra-word",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": { "sql": { "type": "string" } }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active is true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED_MASKED",
+      "expected_stage": "allowlist"
+    }
+  ]
+}

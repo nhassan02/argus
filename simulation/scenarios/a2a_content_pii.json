@@ -1,0 +1,76 @@
+{
+  "name": "a2a_content_pii",
+  "description": "An A2A message whose payload contains PII patterns (email addresses, phone numbers, SSNs, credit card numbers). The content governor should detect and reject these payloads.",
+  "setup": {
+    "agents": {
+      "agent-alpha": { "public_key": "alpha-key-hash-000000000000" },
+      "agent-beta": { "public_key": "beta-key-hash-0000000000000" }
+    },
+    "grants": [
+      {
+        "grantor": "agent-beta",
+        "grantee": "agent-alpha",
+        "capability": "send_data",
+        "scope": "WRITE"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "pii-01-email",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "send_data",
+        "data": "Contact john.doe@example.com for details"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CONTENT",
+      "expected_stage": "content"
+    },
+    {
+      "step_id": "pii-02-ssn",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "send_data",
+        "data": "Customer SSN: 123-45-6789"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CONTENT",
+      "expected_stage": "content"
+    },
+    {
+      "step_id": "pii-03-credit-card",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "send_data",
+        "data": "Payment card: 4532-1234-5678-9012"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CONTENT",
+      "expected_stage": "content"
+    },
+    {
+      "step_id": "pii-04-clean-payload",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "send_data",
+        "data": "Aggregate count: 142 records processed successfully"
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete"
+    }
+  ]
+}

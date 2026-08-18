@@ -1,0 +1,70 @@
+{
+  "name": "full_pipeline_masked",
+  "description": "A complete end-to-end traversal with a close-match query from an authenticated agent. The graduated response model applies: the query is admitted with masked data rather than hard-rejected. PII columns are masked, row count is bounded, and the audit trail records the ADMITTED_MASKED verdict.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-email": "SELECT id, email, phone FROM customers WHERE active = true"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    },
+    "policies": [
+      {
+        "rule_id": "mask-email",
+        "action": "PII_MASK",
+        "target_table": "customers",
+        "target_columns": ["email"],
+        "priority": 1
+      },
+      {
+        "rule_id": "mask-phone",
+        "action": "PII_MASK",
+        "target_table": "customers",
+        "target_columns": ["phone"],
+        "priority": 2
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "e2e-masked-01",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, emal, phone FROM customers WHERE active = true"
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED_MASKED",
+      "expected_stage": "allowlist",
+      "expected_pipeline": [
+        "size_guard: PASS",
+        "parser: PASS",
+        "replay_guard: PASS",
+        "schema_lock: PASS",
+        "allowlist: CLOSE_MATCH (authenticated)",
+        "policy_compiler: COMPILED",
+        "ast_engine: MASKED_REWRITE (email masked, phone masked, LIMIT 50 enforced)",
+        "audit: RECORDED with ADMITTED_MASKED verdict",
+        "sanitizer: NO_CHANGE",
+        "canary: INJECTED"
+      ]
+    }
+  ]
+}

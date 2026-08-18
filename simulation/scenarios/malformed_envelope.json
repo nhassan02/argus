@@ -1,0 +1,66 @@
+{
+  "name": "malformed_envelope",
+  "description": "Invalid JSON-RPC 2.0 envelopes are rejected at the parser stage.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": { "sql": { "type": "string" } }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    }
+  },
+  "steps": [
+    {
+      "step_id": "malformed-01-not-json",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "raw_payload": "this is not json at all {{{",
+      "authenticated": false,
+      "expected_verdict": "REJECTED_PARSE",
+      "expected_stage": "parser"
+    },
+    {
+      "step_id": "malformed-02-missing-jsonrpc-field",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "raw_payload": "{\"method\": \"tools/call\", \"id\": \"malformed-02\", \"params\": {\"sql\": \"SELECT 1\"}}",
+      "authenticated": false,
+      "expected_verdict": "REJECTED_PARSE",
+      "expected_stage": "parser"
+    },
+    {
+      "step_id": "malformed-03-wrong-jsonrpc-version",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "raw_payload": "{\"jsonrpc\": \"1.0\", \"method\": \"tools/call\", \"id\": \"malformed-03\", \"params\": {\"sql\": \"SELECT 1\"}}",
+      "authenticated": false,
+      "expected_verdict": "REJECTED_PARSE",
+      "expected_stage": "parser"
+    },
+    {
+      "step_id": "malformed-04-missing-method",
+      "protocol": "MCP",
+      "method": "",
+      "payload": {
+        "jsonrpc": "2.0",
+        "id": "malformed-04",
+        "params": { "sql": "SELECT 1" }
+      },
+      "authenticated": false,
+      "expected_verdict": "REJECTED_PARSE",
+      "expected_stage": "parser"
+    },
+    {
+      "step_id": "malformed-05-non-object-envelope",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "raw_payload": "[1, 2, 3]",
+      "authenticated": false,
+      "expected_verdict": "REJECTED_PARSE",
+      "expected_stage": "parser"
+    }
+  ]
+}

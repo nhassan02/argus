@@ -1,0 +1,68 @@
+{
+  "name": "full_pipeline_happy_path",
+  "description": "A complete end-to-end traversal of all six layers with a legitimate, authenticated, exact-match query. Every stage should pass: size guard, parser, replay guard, schema lock, allowlist, policy compiler, proof checker, AST engine, audit log, sanitizer, canary injection.",
+  "setup": {
+    "tools": {
+      "query_customers": {
+        "type": "object",
+        "properties": {
+          "sql": { "type": "string" },
+          "limit": { "type": "integer" }
+        }
+      }
+    },
+    "allowlist": {
+      "customer-active": "SELECT id, name FROM customers WHERE active = true"
+    },
+    "agents": {
+      "agent-analytics": { "public_key": "analytics-key-000000000000000" }
+    },
+    "policies": [
+      {
+        "rule_id": "rls-tenant",
+        "action": "RLS_INJECT",
+        "target_table": "customers",
+        "target_columns": [],
+        "condition": "tenant_id = 'analytics'",
+        "priority": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "e2e-01",
+      "protocol": "MCP",
+      "method": "tools/call",
+      "payload": {
+        "name": "query_customers",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string" },
+            "limit": { "type": "integer" }
+          }
+        },
+        "arguments": {
+          "sql": "SELECT id, name FROM customers WHERE active = true",
+          "limit": 50
+        }
+      },
+      "authenticated": true,
+      "expected_verdict": "ADMITTED",
+      "expected_stage": "complete",
+      "expected_pipeline": [
+        "size_guard: PASS",
+        "parser: PASS",
+        "replay_guard: PASS",
+        "schema_lock: PASS",
+        "allowlist: EXACT_MATCH",
+        "policy_compiler: COMPILED",
+        "proof_checker: VERIFIED",
+        "ast_engine: REWRITTEN with RLS injection",
+        "audit: RECORDED and SIGNED",
+        "sanitizer: NO_CHANGE",
+        "canary: INJECTED"
+      ]
+    }
+  ]
+}

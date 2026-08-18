@@ -1,0 +1,35 @@
+{
+  "name": "wrong_protocol",
+  "description": "A2A methods sent via MCP protocol are rejected at the protocol check stage.",
+  "setup": { "agents": { "agent-alpha": { "public_key": "alpha-key" } } },
+  "steps": [
+    {
+      "step_id": "wrong-proto-01",
+      "protocol": "MCP",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "READ",
+        "task": "SELECT 1"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_PROTOCOL",
+      "expected_stage": "protocol_check"
+    },
+    {
+      "step_id": "wrong-proto-02",
+      "protocol": "MCP",
+      "method": "a2a/task_delegate",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "EXECUTE",
+        "task": "DELETE FROM audit_log"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_PROTOCOL",
+      "expected_stage": "protocol_check"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "a2a_revoked_grant",
+  "description": "An A2A message where the capability grant has been explicitly revoked by the grantor. The grant existed but was invalidated before the message was sent.",
+  "setup": {
+    "agents": {
+      "agent-alpha": { "public_key": "alpha-key-hash-000000000000" },
+      "agent-beta": { "public_key": "beta-key-hash-0000000000000" }
+    },
+    "grants": [
+      {
+        "grantor": "agent-beta",
+        "grantee": "agent-alpha",
+        "capability": "read_metrics",
+        "scope": "READ",
+        "revoked": true
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step_id": "revoked-01",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-alpha",
+        "target_agent": "agent-beta",
+        "capability": "read_metrics",
+        "message": "SELECT latency_p99 FROM metrics"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_CAPABILITY",
+      "expected_stage": "capability"
+    }
+  ]
+}

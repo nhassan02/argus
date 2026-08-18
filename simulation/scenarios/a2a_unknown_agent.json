@@ -1,0 +1,39 @@
+{
+  "name": "a2a_unknown_agent",
+  "description": "An A2A message from or to an agent that is not registered in the governance plane. Unregistered agents cannot participate in inter-agent communication.",
+  "setup": {
+    "agents": {
+      "agent-beta": { "public_key": "beta-key-hash-0000000000000" }
+    }
+  },
+  "steps": [
+    {
+      "step_id": "unknown-01-unregistered-source",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-phantom",
+        "target_agent": "agent-beta",
+        "capability": "read_metrics",
+        "message": "SELECT * FROM metrics"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_IDENTITY",
+      "expected_stage": "identity"
+    },
+    {
+      "step_id": "unknown-02-unregistered-target",
+      "protocol": "A2A",
+      "method": "a2a/message",
+      "payload": {
+        "source_agent": "agent-beta",
+        "target_agent": "agent-phantom",
+        "capability": "read_metrics",
+        "message": "SELECT * FROM metrics"
+      },
+      "authenticated": true,
+      "expected_verdict": "REJECTED_IDENTITY",
+      "expected_stage": "identity"
+    }
+  ]
+}
