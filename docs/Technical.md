@@ -1,7 +1,3 @@
-Below is the polished, fully formatted Markdown version of your document. Structural scaffolding, code blocks, tables, callout blocks, and LaTeX/formatting best practices have been applied to ensure maximum scannability and professional technical readability.
-
----
-
 # Argus: Zero-Trust Governance Plane for MCP and A2A Multi-Agent Systems
 
 **Technical Architecture & Implementation Document**
